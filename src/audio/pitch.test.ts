@@ -28,6 +28,21 @@ function detectLow(frequency: number, amplitude = 0.5) {
   return detectPitch(decimated, LOW_SAMPLE_RATE);
 }
 
+/** Senyal amb harmònics, per simular una corda enregistrada amb un mòbil. */
+function harmonics(frequency: number, amplitudes: number[]): Float32Array {
+  const buffer = new Float32Array(LOW_BUFFER_LENGTH);
+  for (let i = 0; i < buffer.length; i += 1) {
+    let sample = 0;
+    for (let n = 0; n < amplitudes.length; n += 1) {
+      sample +=
+        amplitudes[n] *
+        Math.sin((2 * Math.PI * (n + 1) * frequency * i) / SAMPLE_RATE);
+    }
+    buffer[i] = sample;
+  }
+  return downsample(buffer, 2);
+}
+
 function centsError(detected: number, expected: number): number {
   return Math.abs(1200 * Math.log2(detected / expected));
 }
@@ -96,6 +111,40 @@ describe('rang greu (baix de 5 cordes i drop tunings)', () => {
 
     expect(estimate).not.toBeNull();
     expect(centsError(estimate!.frequency, 30.87)).toBeLessThan(8);
+  });
+});
+
+describe('harmònics (corda de baix amb el fonamental atenuat)', () => {
+  // El micròfon del mòbil talla les freqüències baixes: en un A1 (55 Hz) pot
+  // deixar gairebé només el 3r harmònic (165 Hz = E3). El detector ha de
+  // recuperar el fonamental i no mostrar un E.
+  it.each([
+    ['fonamental 0.03', [0.03, 0.2, 1]],
+    ['fonamental 0.1', [0.1, 0.2, 1]],
+    ['sense fonamental', [0, 0.2, 1]],
+  ])('detecta A1 (55 Hz) amb %s i el 3r harmònic fort', (_label, amps) => {
+    const estimate = detectPitch(harmonics(55, amps as number[]), LOW_SAMPLE_RATE);
+
+    expect(estimate).not.toBeNull();
+    expect(centsError(estimate!.frequency, 55)).toBeLessThan(15);
+  });
+
+  it.each([
+    ['pur', [1]],
+    ['amb harmònics', [1, 0.5, 0.3]],
+    ['amb el 2n harmònic fort', [0.2, 1, 0.3]],
+  ])('no baixa d’octava amb un E3 %s', (_label, amps) => {
+    const estimate = detectPitch(harmonics(165, amps as number[]), LOW_SAMPLE_RATE);
+
+    expect(estimate).not.toBeNull();
+    expect(centsError(estimate!.frequency, 165)).toBeLessThan(15);
+  });
+
+  it('no confon una nota aguda amb el seu subharmònic', () => {
+    const estimate = detectPitch(harmonics(440, [1]), LOW_SAMPLE_RATE);
+
+    expect(estimate).not.toBeNull();
+    expect(centsError(estimate!.frequency, 440)).toBeLessThan(15);
   });
 });
 
