@@ -50,6 +50,19 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: 'index.html',
+        // El metrònom és una pàgina independent, no una ruta de l'SPA: si el
+        // fallback de navegació serveix index.html, l'enllaç sembla no fer res.
+        navigateFallbackDenylist: [/\/metronom(?:\/|$)/],
+        runtimeCaching: [
+          {
+            urlPattern: /\/metronom(?:\/index\.html)?\/?(?:\?|$)/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'metronom-page',
+              precacheFallback: { fallbackURL: `${base}metronom/index.html` },
+            },
+          },
+        ],
       },
       devOptions: {
         enabled: false,
