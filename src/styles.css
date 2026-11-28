@@ -101,6 +101,20 @@ button {
   background: rgba(255, 255, 255, 0.03);
 }
 
+.icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.icon-button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .settings {
   background: var(--panel);
   border: 1px solid var(--line);

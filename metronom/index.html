@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0f14" />
+    <meta name="description" content="Metrònom simple amb so i pols visible. Funciona sense connexió." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Cpath d='M32 12 14 48h36L32 12Z' fill='none' stroke='%2322d3ee' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='38' r='4' fill='%2322d3ee'/%3E%3C/svg%3E"
+    />
+    <title>Metrònom</title>
+    <style>
+      :root {
+        --bg: #0b0f14;
+        --panel: #141c26;
+        --panel-2: #1a2431;
+        --text: #e6edf5;
+        --muted: #8b9aad;
+        --line: #243244;
+        --accent: #22d3ee;
+        --accent-soft: rgba(34, 211, 238, 0.16);
+        --radius: 18px;
+
+        color-scheme: dark;
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+          Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(1200px 600px at 50% -10%, #122232 0%, transparent 60%),
+          var(--bg);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .app {
+        min-height: 100dvh;
+        max-width: 560px;
+        margin: 0 auto;
+        padding: calc(18px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 650;
+        letter-spacing: 0.02em;
+      }
+
+      .brand-mark {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        box-shadow: 0 0 14px var(--accent-soft);
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .icon-link {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      .icon-link:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .state {
+        font-size: 0.78rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .state.on {
+        color: var(--accent);
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 20px;
+      }
+
+      .label {
+        display: block;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+
+      .bpm-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+
+      .stepper {
+        width: 46px;
+        height: 46px;
+        flex: none;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .stepper:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .stepper:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .bpm-value {
+        min-width: 150px;
+        text-align: center;
+        font-size: clamp(3.5rem, 18vw, 5rem);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bpm-unit {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .slider {
+        width: 100%;
+        margin: 18px 0 4px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .range-hints {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.7rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .beats {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+        margin: 4px 0 2px;
+      }
+
+      .beat {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        display: grid;
+        place-items: center;
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        transition:
+          background 80ms linear,
+          border-color 80ms linear,
+          color 80ms linear,
+          transform 80ms linear;
+      }
+
+      .beat.accent {
+        border-color: #3c556b;
+      }
+
+      .beat.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #06232a;
+        transform: scale(1.14);
+        box-shadow: 0 0 22px var(--accent-soft);
+      }
+
+      .play {
+        width: 100%;
+        padding: 16px;
+        border-radius: 14px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: #06232a;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+      }
+
+      .play:hover {
+        filter: brightness(1.08);
+      }
+
+      .play.playing {
+        background: transparent;
+        color: var(--accent);
+      }
+
+      .settings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+
+      .settings > .hint {
+        grid-column: 1 / -1;
+        margin: -4px 0 0;
+      }
+
+      .field select,
+      .field input[type='range'] {
+        width: 100%;
+      }
+
+      .field select {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        cursor: pointer;
+      }
+
+      .field input[type='range'] {
+        accent-color: var(--accent);
+        cursor: pointer;
+        margin: 8px 0 0;
+      }
+
+      .tap {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        cursor: pointer;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tap:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .hint {
+        font-size: 0.75rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      @media (max-width: 400px) {
+        .settings {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true" />
+          <span>Metrònom</span>
+        </div>
+        <div class="topbar-right">
+          <a
+            id="tuner-link"
+            class="icon-link"
+            href="../tuner/dist/index.html"
+            title="Obre l'afinador"
+            aria-label="Obre l'afinador"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M7 3v8a5 5 0 0 0 10 0V3M12 16v5M9.5 21h5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+              />
+            </svg>
+          </a>
+          <span id="state" class="state">Aturat</span>
+        </div>
+      </header>
+
+      <main class="card">
+        <span class="label" id="bpm-label">Pulsacions per minut</span>
+        <div class="bpm-row" role="group" aria-labelledby="bpm-label">
+          <button id="minus" class="stepper" aria-label="Baixa el tempo 1 BPM">−</button>
+          <output id="bpm" class="bpm-value" aria-live="polite" aria-atomic="true">
+            120<span class="bpm-unit">BPM</span>
+          </output>
+          <button id="plus" class="stepper" aria-label="Puja el tempo 1 BPM">+</button>
+        </div>
+        <input
+          id="speed"
+          class="slider"
+          type="range"
+          min="30"
+          max="300"
+          step="1"
+          value="120"
+          aria-label="Tempo en pulsacions per minut"
+        />
+        <div class="range-hints"><span>30</span><span>300</span></div>
+      </main>
+
+      <section class="card" aria-label="Compàs">
+        <span class="label">Compàs</span>
+        <div id="beats" class="beats" aria-hidden="true"></div>
+        <button id="play" class="play">Inicia</button>
+      </section>
+
+      <section class="card settings">
+        <div class="field">
+          <label class="label" for="meter">Compàs</label>
+          <select id="meter">
+            <option value="2">2/4</option>
+            <option value="3">3/4</option>
+            <option value="4" selected>4/4</option>
+            <option value="6">6/8</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="volume">Volum</label>
+          <input id="volume" type="range" min="0" max="100" value="70" aria-label="Volum" />
+        </div>
+        <div class="field">
+          <span class="label">Tempo amb el dit</span>
+          <button id="tap" class="tap">Toca 4 cops</button>
+        </div>
+        <p class="hint">
+          El so es genera al teu dispositiu. Funciona sense connexió.<br />
+          Espai: inicia o atura · Fletxes amunt/avall: ajusta el BPM · T: marca el tempo amb el dit.
+        </p>
+      </section>
+    </div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const MIN_BPM = 30;
+        const MAX_BPM = 300;
+        const LOOKAHEAD_MS = 25;
+        const SCHEDULE_AHEAD = 0.1;
+
+        const bpmOutput = document.getElementById('bpm');
+        const speed = document.getElementById('speed');
+        const minus = document.getElementById('minus');
+        const plus = document.getElementById('plus');
+        const beatsBox = document.getElementById('beats');
+        const playButton = document.getElementById('play');
+        const meter = document.getElementById('meter');
+        const volume = document.getElementById('volume');
+        const tap = document.getElementById('tap');
+        const state = document.getElementById('state');
+        const tunerLink = document.getElementById('tuner-link');
+
+        // Quan s'obre des de l'afinador, la seva arrel és el directori pare;
+        // en obrir el fitxer sol, apuntem al build local de l'afinador.
+        if (new URLSearchParams(location.search).get('from') === 'tuner') {
+          tunerLink.href = '../';
+        }
+
+        let bpm = Number(speed.value);
+        let playing = false;
+        let audioContext = null;
+        let masterGain = null;
+        let timer = null;
+        let nextNoteTime = 0;
+        let currentBeat = 0;
+        let beatCount = Number(meter.value);
+        const visualQueue = [];
+        const tapTimes = [];
+
+        function accents() {
+          return meter.value === '6' ? [0, 3] : [0];
+        }
+
+        function renderBeats(active = -1) {
+          const strongBeats = accents();
+          beatsBox.replaceChildren();
+          for (let i = 0; i < beatCount; i += 1) {
+            const dot = document.createElement('span');
+            dot.className = 'beat';
+            if (strongBeats.includes(i)) dot.classList.add('accent');
+            if (i === active) dot.classList.add('active');
+            dot.textContent = String(i + 1);
+            beatsBox.append(dot);
+          }
+        }
+
+        function renderBpm() {
+          bpmOutput.innerHTML = `${bpm}<span class="bpm-unit">BPM</span>`;
+          speed.value = String(bpm);
+          minus.disabled = bpm <= MIN_BPM;
+          plus.disabled = bpm >= MAX_BPM;
+        }
+
+        function setBpm(value) {
+          bpm = Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(value)));
+          renderBpm();
+        }
+
+        function scheduleClick(beat, time) {
+          const accent = accents().includes(beat);
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(accent ? 1400 : 900, time);
+          gain.gain.setValueAtTime(0.0001, time);
+          gain.gain.exponentialRampToValueAtTime(accent ? 1 : 0.6, time + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+
+          oscillator.connect(gain);
+          gain.connect(masterGain);
+          oscillator.start(time);
+          oscillator.stop(time + 0.09);
+          visualQueue.push({ beat, time });
+        }
+
+        function scheduler() {
+          while (nextNoteTime < audioContext.currentTime + SCHEDULE_AHEAD) {
+            scheduleClick(currentBeat, nextNoteTime);
+            nextNoteTime += 60 / bpm;
+            currentBeat = (currentBeat + 1) % beatCount;
+          }
+        }
+
+        function draw() {
+          if (!playing) return;
+          while (visualQueue.length && visualQueue[0].time <= audioContext.currentTime) {
+            renderBeats(visualQueue.shift().beat);
+          }
+          requestAnimationFrame(draw);
+        }
+
+        async function start() {
+          if (!audioContext) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) {
+              state.textContent = 'Navegador no compatible';
+              return;
+            }
+            audioContext = new AudioContextClass();
+            masterGain = audioContext.createGain();
+            masterGain.gain.value = Number(volume.value) / 100;
+            masterGain.connect(audioContext.destination);
+          }
+          await audioContext.resume();
+
+          playing = true;
+          currentBeat = 0;
+          nextNoteTime = audioContext.currentTime + 0.05;
+          visualQueue.length = 0;
+          renderBeats(-1);
+          scheduler();
+          timer = window.setInterval(scheduler, LOOKAHEAD_MS);
+          requestAnimationFrame(draw);
+
+          playButton.textContent = 'Atura';
+          playButton.classList.add('playing');
+          state.textContent = 'En marxa';
+          state.classList.add('on');
+        }
+
+        function stop() {
+          playing = false;
+          window.clearInterval(timer);
+          timer = null;
+          visualQueue.length = 0;
+          renderBeats(-1);
+          playButton.textContent = 'Inicia';
+          playButton.classList.remove('playing');
+          state.textContent = 'Aturat';
+          state.classList.remove('on');
+        }
+
+        function toggle() {
+          if (playing) stop();
+          else void start();
+        }
+
+        function registerTap() {
+          const now = performance.now();
+          tapTimes.push(now);
+          if (tapTimes.length > 5) tapTimes.shift();
+          if (tapTimes.length < 2) {
+            tap.textContent = 'Continua tocant…';
+            return;
+          }
+          const intervals = tapTimes.slice(1).map((t, i) => t - tapTimes[i]);
+          const average = intervals.reduce((sum, value) => sum + value, 0) / intervals.length;
+          setBpm(60000 / average);
+          tap.textContent = `${bpm} BPM`;
+        }
+
+        minus.addEventListener('click', () => setBpm(bpm - 1));
+        plus.addEventListener('click', () => setBpm(bpm + 1));
+        speed.addEventListener('input', (event) => setBpm(Number(event.target.value)));
+        playButton.addEventListener('click', toggle);
+        tap.addEventListener('click', registerTap);
+        meter.addEventListener('change', () => {
+          beatCount = Number(meter.value);
+          currentBeat = 0;
+          renderBeats(-1);
+        });
+        volume.addEventListener('input', (event) => {
+          if (masterGain) masterGain.gain.value = Number(event.target.value) / 100;
+        });
+
+        window.addEventListener('keydown', (event) => {
+          const tag = event.target instanceof HTMLElement ? event.target.tagName : '';
+          if (tag === 'INPUT' || tag === 'SELECT') return;
+          if (event.code === 'Space') {
+            event.preventDefault();
+            toggle();
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setBpm(bpm + 1);
+          } else if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setBpm(bpm - 1);
+          } else if (event.key.toLowerCase() === 't') {
+            registerTap();
+          }
+        });
+
+        renderBpm();
+        renderBeats(-1);
+      })();
+    </script>
+  </body>
+</html>

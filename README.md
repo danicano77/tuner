@@ -3,6 +3,8 @@
 Afinador cromàtic instal·lable, amb micròfon i funcionament offline.
 
 - **Una sola base de codi** per a mòbil, tauleta i escriptori.
+- **Metrònom inclòs**: l'icona de la barra superior obre el metrònom, que torna
+  a l'afinador amb la seva icona. Tots dos viuen a la mateixa PWA.
 - **PWA**: s'instal·la des del navegador o amb els instal·ladors inclosos, sense botigues.
 - **Offline**: un cop carregada, funciona sense xarxa.
 - **Sensibilitat alta fixa** per captar notes fluixes sense configurar res.
@@ -23,6 +25,16 @@ Afinador cromàtic instal·lable, amb micròfon i funcionament offline.
 
 Més endavant, la mateixa app es pot empaquetar per a l'App Store i Google Play
 amb **Capacitor**, sense reescriure el codi.
+
+## Metrònom integrat
+
+El metrònom és una pàgina independent (`metronom/index.html`, a l'arrel del
+repositori o com a carpeta germana en local) que `scripts/sync-metronom.mjs` copia
+a `public/metronom/index.html` abans de
+`npm run dev` i `npm run build`. Així s'publica a `<base>/metronom/` amb la mateixa
+PWA: l'afinador hi enllaça des de l'icona de la barra superior i el metrònom
+torna a l'afinador amb la icona del diapasó. Funciona igual en local, a GitHub
+Pages i dins dels instal·ladors, perquè tots obren la versió publicada.
 
 ## Requisits
 
@@ -170,8 +182,11 @@ src/
     LevelMeter.tsx     nivell d'entrada
   App.tsx           pantalla principal
   styles.css
+public/
+  metronom/index.html  còpia publicada del metrònom
 scripts/
   generate-icons.mjs
+  sync-metronom.mjs     copia el metrònom a public/
 installers/
   windows/          NSIS (.exe)
   macos/            app + DMG

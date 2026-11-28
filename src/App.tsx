@@ -167,6 +167,30 @@ export default function App() {
           <span>Afinador</span>
         </div>
         <div className="topbar-actions">
+          <a
+            className="ghost icon-button"
+            href={`${import.meta.env.BASE_URL}metronom/?from=tuner`}
+            title="Obre el metrònom"
+            aria-label="Obre el metrònom"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M9 5h6l3 16H6L9 5Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M12 17V2M9.5 11h5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+              <circle cx="12" cy="17" r="1.2" fill="currentColor" />
+            </svg>
+          </a>
           <button className="ghost" onClick={() => setShowInstall(true)}>
             Instal·la
           </button>
