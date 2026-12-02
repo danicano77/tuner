@@ -81,11 +81,14 @@
         gap: 10px;
         font-weight: 650;
         letter-spacing: 0.02em;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
 
       .brand-mark {
         width: 14px;
         height: 14px;
+        flex-shrink: 0;
         border-radius: 50%;
         border: 2px solid var(--accent);
         box-shadow: 0 0 14px var(--accent-soft);
@@ -328,7 +331,7 @@
     <div class="app">
       <header class="topbar">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true" />
+          <span class="brand-mark" aria-hidden="true"></span>
           <span>Metrònom</span>
         </div>
         <div class="topbar-right">
@@ -385,6 +388,7 @@
         <div class="field">
           <label class="label" for="meter">Compàs</label>
           <select id="meter">
+            <option value="1">1/4</option>
             <option value="2">2/4</option>
             <option value="3">3/4</option>
             <option value="4" selected>4/4</option>
