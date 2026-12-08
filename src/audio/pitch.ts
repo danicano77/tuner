@@ -22,12 +22,12 @@ const DEFAULT_THRESHOLD = 0.15;
 const FALLBACK_THRESHOLD = 0.55;
 
 // Correcció d'harmònics. Un micròfon de mòbil acostuma a tallar les freqüències
-// per sota de ~100 Hz; en una corda greu pot deixar gairebé només el 3r
+// per sota de ~100 Hz; en una corda greu pot deixar gairebé només el 2n o 3r
 // harmònic (A1 55 Hz → 165 Hz, que es mostra com a E3). Quan el primer mínim
 // de YIN és imperfecte, un múltiple del període pot ser molt millor perquè el
 // fonamental hi completa el cicle. Per a un to pur, en canvi, tots els
 // múltiples són igual de bons: només corregim si el mínim inicial era dolent.
-const HARMONIC_GUARD = 0.02;
+const HARMONIC_GUARD = 0.008;
 const HARMONIC_RATIO = 0.35;
 const HARMONIC_MIN_NORM = 0.05;
 const HARMONIC_MAX_FACTOR = 4;
@@ -134,9 +134,11 @@ export function detectPitch(
   // 3b. Descarta harmònics: si el mínim trobat és imperfecte, busquem un
   // múltiple del període que expliqui millor la senyal. Així recuperem el
   // fonamental d'una corda greu quan el micròfon l'ha atenuat molt.
-  if (normalized[tauEstimate] > HARMONIC_GUARD) {
+  // Prenem el primer múltiple (el més petit) que qualifica: els múltiples
+  // més grans també poden ser bons (subharmònics) i farien saltar l'octava
+  // cap avall.
+  if (normalized[tauEstimate] >= HARMONIC_GUARD) {
     const initial = normalized[tauEstimate];
-    let bestTau = tauEstimate;
     for (let factor = 2; factor <= HARMONIC_MAX_FACTOR; factor += 1) {
       const tau = tauEstimate * factor;
       if (tau >= maxTau) break;
@@ -144,10 +146,10 @@ export function detectPitch(
         normalized[tau] < initial * HARMONIC_RATIO &&
         normalized[tau] < HARMONIC_MIN_NORM
       ) {
-        bestTau = tau;
+        tauEstimate = tau;
+        break;
       }
     }
-    tauEstimate = bestTau;
   }
 
   // 4. Interpolació parabòlica per afinar el període.

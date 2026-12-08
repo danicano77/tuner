@@ -146,6 +146,20 @@ describe('harmònics (corda de baix amb el fonamental atenuat)', () => {
     expect(estimate).not.toBeNull();
     expect(centsError(estimate!.frequency, 440)).toBeLessThan(15);
   });
+
+  // En cordes de baix el 2n harm�nic pot dominar (fonamental gaireb� absent).
+  // El detector no s'ha de quedar una octava per sobre.
+  it.each([
+    ['E1 (41.2 Hz), 2n harm�nic dominant', 41.2, [0.01, 1, 0.1]],
+    ['B0 (30.87 Hz), 2n harm�nic dominant', 30.87, [0.01, 1, 0.1]],
+    ['A1 (55 Hz), 2n harm�nic dominant', 55, [0.01, 1, 0.1]],
+    ['E1 (41.2 Hz), 3r harm�nic dominant', 41.2, [0, 0.1, 1, 0.1]],
+  ])('no puja d\'octava amb %s', (_label, f0, amps) => {
+    const estimate = detectPitch(harmonics(f0, amps as number[]), LOW_SAMPLE_RATE);
+
+    expect(estimate).not.toBeNull();
+    expect(centsError(estimate!.frequency, f0)).toBeLessThan(15);
+  });
 });
 
 describe('downsample', () => {
