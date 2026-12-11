@@ -12,6 +12,7 @@ interface BeforeInstallPromptEvent extends Event {
 const MIN_REFERENCE = 415;
 const MAX_REFERENCE = 445;
 const IN_TUNE_CENTS = 5;
+const IN_TUNE_STABLE_MS = 350;
 
 function getAudioContextClass(): typeof AudioContext | undefined {
   return (
@@ -31,6 +32,16 @@ export default function App() {
 
   const listening = status === 'listening';
   const inTune = reading !== null && Math.abs(reading.cents) <= IN_TUNE_CENTS;
+  const [stableInTune, setStableInTune] = useState(false);
+
+  useEffect(() => {
+    if (!inTune) {
+      setStableInTune(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setStableInTune(true), IN_TUNE_STABLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [inTune, reading?.note, reading?.octave]);
 
   const changeReference = useCallback((delta: number) => {
     setReference((value) => Math.min(MAX_REFERENCE, Math.max(MIN_REFERENCE, value + delta)));
@@ -267,8 +278,10 @@ export default function App() {
           <div className={`note${inTune ? ' in-tune' : ''}`}>
             {reading ? (
               <>
+                <span className={`tune-dot${stableInTune ? ' on' : ''}`} aria-hidden="true" />
                 <span className="note-name">{reading.note}</span>
                 <span className="note-octave">{reading.octave}</span>
+                <span className={`tune-dot${stableInTune ? ' on' : ''}`} aria-hidden="true" />
               </>
             ) : (
               <span className="note-placeholder">
